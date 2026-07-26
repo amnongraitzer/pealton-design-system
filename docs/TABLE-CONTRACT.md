@@ -16,9 +16,20 @@ individually spot-checkable — an implementer should be able to read one
 bullet, build one test case, and know whether it passes.
 
 **Scope note:** the real-estate app's tables are **out of scope** — they are
-future adopters only, not covered by this contract. **PLT-089** (close-out
-audit) later reconciles this document to the as-built system once adoption
-tasks PLT-080..088 land.
+future adopters only, not covered by this contract.
+
+> ✅ **RECONCILED TO AS-BUILT — 2026-07-26 (PLT-089, Epic 3 close).**
+> Adoption tasks PLT-080..088 have all landed, and this document has been
+> checked against `pealton-hr-platform@main` rather than against intent. Where
+> the build diverged from the contract, the section says so inline (marked
+> ⚠️ **SUPERSEDED** or ✅ **DONE**) and the reason is in the Changelog — nothing
+> was silently rewritten to match. The largest divergence is structural: **Epic
+> 5 deleted four of the eight table surfaces this contract was written around**,
+> folding them into the console SPA. See §Table inventory.
+>
+> Source B below ("current `console.js` behaviour") describes the system as of
+> 2026-07-19 and is now **historical** in places; the inventory and the
+> inline markers are authoritative for what exists today.
 
 **Rendering safety (cross-cutting, applies to every section below):**
 
@@ -148,25 +159,54 @@ The bulk bar exposes exactly **4 actions**:
   extended with a `failed` outcome for the new destructive/multi-field
   actions.
 
+### As-built additions (PLT-086, verified by the PLT-089 audit 2026-07-26)
+
+Everything above shipped as written. Four things the contract did not
+anticipate, recorded here so the next reader is not surprised:
+
+- **A fifth outcome for branch-remove: `unassigned_ids`.** A SUBSET of `done`,
+  listing candidates whose **last** branch this call removed — they fell back to
+  the לשיוך queue. The UI reports it as its own phrase (`חזרו לשיוך N`), because
+  falling out of every branch is a materially different consequence from an
+  ordinary co-branch detach. Every bucket is reported SEPARATELY; none are
+  summed.
+- **A hard selection cap.** The endpoints reject more than `BULK_BRANCH_CAP`
+  (100) ids as a whole-request 400. The bar mirrors the cap client-side:
+  above it every action is disabled with a message naming the limit, while
+  "clear selection" stays enabled so the bar can never become a trap.
+- **Actions are serialized.** Only one bulk action may be pending at a time —
+  the lock is taken before its confirm dialog opens. Without it, a second
+  dialog stacked another listener set on the same OK button (one click firing
+  both actions) and the two responses raced to overwrite the selection.
+- **Inactive branches are listed but not addable.** One picker serves both
+  branch actions, so it must include closed branches for REMOVE to reach them;
+  the ADD path refuses an inactive target client-side rather than spending a
+  round-trip on a known 4xx.
+
 ## Assign
 
 Assign has **three distinct semantics** depending on the table — they are not
 interchangeable:
 
-- GIVEN the table is **console** or **hil_queue**, WHEN a user assigns, THEN
-  it is a **candidate → branch** link: multi-select, **UI max 4** branches
-  (extra checkboxes disabled once 4 are picked), **ACTIVE branches only**
-  (endpoint rejects inactive branches), and today scoped to **UNASSIGNED
-  candidates** only.
-  - **Today's basis:** `openAssign`/`enforceMaxFour`/`submitAssign` →
-    `POST /hil/assign`; a 303 redirect (via `redirect:"manual"` opaque
-    response) means success; 400/409 return a JSON error.
-- GIVEN the table is **admin_users**, WHEN a user assigns, THEN it is a
+- GIVEN the **candidate pool** (surface 1, in any of its three views), WHEN a
+  user assigns, THEN it is a **candidate → branch** link: multi-select, **UI max
+  4** branches (extra options disabled once 4 are picked), **ACTIVE branches
+  only** (the endpoint rejects inactive targets), and today scoped to
+  **UNASSIGNED candidates** only.
+  - **As-built basis (PLT-089, 2026-07-26):** `POST /api/candidates/{id}/assign`,
+    a JSON call made in-console. It reuses the **same assign transaction** the
+    old form flow used — no new write path, no fork.
+  - ⚠️ **SUPERSEDED:** the original basis was
+    `openAssign`/`enforceMaxFour`/`submitAssign` → `POST /hil/assign`, where a
+    303 (read via `redirect:"manual"`) meant success. Epic 5 (PLT-100) deleted
+    `/hil` and its form POST; there is no redirect-as-success path left.
+- GIVEN the **admin-users** table (surface 4), WHEN a user assigns, THEN it is a
   **user → role + branches** assignment — a different shape than
   candidate→branch, not to be confused with it.
-- GIVEN the table is **merge_queue**, WHEN a user acts on a row, THEN that
-  action is a **person-pair merge decision**, NOT an assign — bulk actions
-  stay **OFF** for `merge_queue` (no bulk bar on this table).
+- GIVEN a **merge** table (surfaces 2–3), WHEN a user acts on a row, THEN that
+  action is a **person-pair merge decision**, NOT an assign — bulk actions stay
+  **OFF** for the merge surfaces (no bulk bar there). Still true as built: the
+  bulk bar is markup inside the candidate-pool view only.
 
 ## Progressive loading + server search
 
@@ -178,13 +218,19 @@ interchangeable:
 - GIVEN counts are displayed (e.g. per-stage totals), WHEN they render, THEN
   they come from a **dedicated exact-counts endpoint**
   (`/api/candidates/counts`, PLT-082) rather than being derived client-side.
-- **Replacement note:** today the operator pool loads **once** client-side
-  (`GET /api/candidates`) and counts are derived from the full in-memory pool
-  (`refreshCounts`); this once-load model is being **REPLACED** by the
-  server-side progressive load + server counts described above (PLT-082 for
-  the server endpoint, PLT-083 for console client wiring). Hunt
-  (`POST /api/hunt`) is already server-ranked today and is unaffected by this
-  replacement.
+- ✅ **Replacement DONE (PLT-089 verified, 2026-07-26).** This section was
+  written in the future tense while the operator pool still loaded once
+  client-side with counts derived in memory. That replacement has shipped:
+  PLT-082 (server cursor + server search/filter + `/api/candidates/counts`) and
+  PLT-083 (console client wiring). The operator pool now loads page by page via
+  `GET /api/candidates?limit=&cursor=`, the sidebar view and the global search
+  box query the server over the whole pool, and sidebar counts come from the
+  exact-counts endpoint.
+- ⚠️ **One carve-out, as built:** the **מטה / HQ track is still a single
+  full-pool load**, not progressive. It is small and hr/admin-only, and the
+  counts endpoint has no mgmt total. Deliberate, and load-bearing if that track
+  ever grows.
+- Hunt (`POST /api/hunt`) was already server-ranked and is unaffected.
 
 ## Concurrency
 
@@ -222,42 +268,78 @@ Three rungs, by destructiveness:
 
 ## Table inventory (adopt/exempt)
 
-All 8 known table surfaces, mapped to their adoption task id:
+**AS BUILT, verified against `pealton-hr-platform@main` on 2026-07-26 (PLT-089).**
+The original inventory described 8 surfaces spread over standalone pages. Epic 5
+(PLT-098..104) then folded four of those pages into the console SPA and
+**deleted** them, so the real surface count is **5**, not 8. Surfaces are
+identified by host template + DOM id, because four of them now share one page.
 
-| Surface | Kind | Adoption task |
-|---|---|---|
-| console (operator track) | candidate pool, full CRUD/assign | PLT-084 |
-| console (מטה / mgmt track) | HQ candidate pool | PLT-084 |
-| hil_queue | legacy assign queue | PLT-087 |
-| mgmt_track | legacy | PLT-087 |
-| branch_view | legacy read-mostly | PLT-087 |
-| admin_users | legacy user→role+branches | PLT-088 |
-| merge_queue (table 1) | legacy person-pair merge | PLT-088 |
-| merge_queue (table 2) | legacy person-pair merge | PLT-088 |
+| # | Surface (template → DOM id) | Kind | Adopted by | Status |
+|---|---|---|---|---|
+| 1 | `console.html` → `#candidates-table` | candidate pool — full CRUD, inline edit, assign, bulk bar | PLT-084 (#94) | adopted |
+| 2 | `console.html` → `#merge-pairs-table` | suspected-identical person PAIRS | PLT-088 (#79), moved in-console by PLT-102 (#88) | adopted |
+| 3 | `console.html` → `#merge-dups-table` | suspected-duplicate APPLICATIONS | PLT-088 (#79), moved in-console by PLT-102 (#88) | adopted |
+| 4 | `console.html` → `#admin-users-table` | user → role + branches | PLT-088 (#79), moved in-console by PLT-103 (#90) | adopted |
+| 5 | `branch_view.html` → `#branch-table` | per-branch read-mostly operator pool | PLT-087 (#78) | adopted |
 
-**Target: 0 exemptions.** Legacy pages are **kept and adopt** the `pds-table`
-component rather than being retired — the accepted cost is that Tabulator
-(433 KB) lands on trivial read-only pages, and duplicated console-vs-legacy
-surfaces stay alive. Any exemption row added in the future requires a written
-reason in this table; there are currently **none**.
+**Exemptions: none.** `grep -rn '<table' app/templates/` returns **0 hits** — no
+surface renders a hand-rolled table. The two remaining non-table templates
+(`erase_confirm.html`, `views_index.html`) carry no tabular data at all.
 
-Related implementation tasks (for traceability, not adoption targets
-themselves): PLT-080 pds-table core · PLT-081 inline-edit module · PLT-082
-server progressive-load + search + counts · PLT-083 console client wiring ·
-PLT-085 bulk endpoints · PLT-086 bulk bar UI · **PLT-089** close-out audit
-(reconciles this document to as-built once PLT-080..088 land).
+### One table element, three views (surface 1)
+`#candidates-table` is a SINGLE mount that the sidebar switches between three
+feeds — the operator pool / a branch, the **לשיוך** unassigned queue, and the
+**מטה** HQ track. The original inventory listed "console (operator track)" and
+"console (מטה / mgmt track)" as two surfaces; they are one component with a view
+switch, so they are one row here. Selection state and the bulk bar are shared
+across those views by design (see §Selection).
+
+### Where the four deleted pages went
+| Deleted page (Epic 5) | Its table now lives at |
+|---|---|
+| `hil_queue.html` (`GET /hil` → 404) | surface 1, the לשיוך view |
+| `mgmt_track.html` (`GET /views/mgmt` → 404) | surface 1, the מטה view |
+| `merge_queue.html` (`GET /merge` → 404) | surfaces 2 + 3 |
+| `admin_users.html` (`GET /admin/users` → 404) | surface 4 |
+
+`branch_view.html` survived: it is reached from `/views`, links back, and is a
+documented non-dead-end (Epic 5 NAV-AUDIT EXEMPTIONS #3). The PLT-077 decision to
+KEEP legacy pages and have them adopt `pds-table` — accepting Tabulator's 433 KB
+on a trivial read-only page — was therefore **partly superseded** by Epic 5,
+which retired four of the five instead. That cost is now paid on one page, not
+five.
+
+Related implementation tasks (traceability, not adoption targets): PLT-080
+pds-table core · PLT-081 inline-edit module · PLT-082 server progressive-load +
+search + counts · PLT-083 console client wiring · PLT-085 bulk endpoints ·
+PLT-086 bulk bar UI · **PLT-089** this close-out audit.
 
 ## Changelog
 
 | Date | Change |
 |---|---|
+| 2026-07-26 | **PLT-089 close-out — reconciled to as-built.** Four deviations recorded, none silently rewritten: (1) the inventory drops from 8 surfaces to 5, because Epic 5 deleted four standalone pages after this contract was written; (2) the two "console" rows collapse to one, since operator/לשיוך/מטה are three views over one table element; (3) §Progressive loading's replacement note moves from future to past tense — PLT-082/083 shipped, with one carve-out: the מטה track is still a single full-pool load; (4) §Assign's `POST /hil/assign` basis is gone — assign is now `POST /api/candidates/{id}/assign`, reusing the same transaction. §Bulk actions verified against the shipped PLT-086 bar, which added one outcome the contract did not anticipate (`unassigned_ids`); one coverage gap is now recorded under Open questions. |
 | 2026-07-19 | Initial contract authored from PLT-077 decisions + current `console.js` behaviour (PLT-079). PLT-089 will reconcile this document to as-built once adoption tasks land. |
 
 ## Open questions
 
-None open — all PLT-077 decisions confirmed 2026-07-19.
+**One open, recorded by the PLT-089 audit:**
 
-The **hunt double-fire bug** (Epic 0 flag #2 — Enter in a hunt field fires
-both the panel keydown AND the form submit) is a known bug, not an open
-decision: it closes via console adoption (PLT-084) and is tracked there as a
-verification case.
+- **The `failed` / `skipped` selection rule is unverified end-to-end.**
+  §Bulk actions requires that after a bulk action ONLY `failed` rows stay
+  selected. The shipped bar implements exactly that, and the `done` / `already`
+  paths are covered by unit and e2e tests — but neither `failed` nor `skipped` is
+  reachable through the UI with the current fixtures. `failed` is the endpoints'
+  documented can't-happen safety bucket, and `skipped` would need an actor who
+  can SELECT a candidate they cannot WRITE, which is impossible while every feed
+  is already RBAC-scoped to the caller's branches. Closing it needs a fixture
+  that grants visibility without write scope. Until then the rule holds by
+  construction, not by test.
+
+**Closed by the build:**
+
+- The **hunt double-fire bug** (Epic 0 flag #2 — Enter in a hunt field fired both
+  the panel keydown AND the form submit) is **fixed**: closed via console
+  adoption (PLT-084) and held by `testenv/ui_specs/test_hunt_single_fire.py`.
+- All PLT-077 decisions confirmed 2026-07-19 and unchanged since, except where
+  Epic 5 superseded the keep-the-legacy-pages decision (see the inventory).
