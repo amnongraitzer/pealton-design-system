@@ -92,6 +92,11 @@ future adopters only, not covered by this contract.
   `deselectRow()`).
 - GIVEN a bulk action is triggered, WHEN it executes, THEN it applies to the
   **full selection** — never only the rows currently visible/rendered.
+- GIVEN the consumer passed `selectOnRowClick: false`, WHEN the user clicks a
+  row anywhere outside the selection column, THEN the row is **not** selected —
+  only the checkbox toggles selection (Tabulator `selectableRows: "highlight"`;
+  rows stay API-selectable so persistence/bulk behaviour above is unchanged).
+  Default is `true` (row click toggles), preserving existing consumers.
 - **Today's basis (kept, extended):** console.js selection is built on
   Tabulator `selectableRows` + a `rowSelection` column; `getSelectedData()`
   reads `application_id`s; the bulk bar is shown only while rows are selected

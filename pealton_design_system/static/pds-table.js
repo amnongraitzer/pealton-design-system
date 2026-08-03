@@ -83,6 +83,14 @@
     var idField = options.idField || "id";
     var selectionEnabled = options.selectableRows !== false;
 
+    /* selectOnRowClick (default true — back-compat): false → clicking a row
+     * does NOT toggle its checkbox; only the selection column selects. Maps to
+     * Tabulator's documented selectableRows:"highlight" mode — rows stay
+     * API-selectable (row.select()/toggleSelect()), so the built-in
+     * rowSelection checkbox formatter keeps working unchanged. Use this when a
+     * row click has its own meaning (e.g. opening a detail drawer). */
+    var selectOnRowClick = options.selectOnRowClick !== false;
+
     /* Merge caller options OVER DS defaults (defaults are overridable), then
      * FORCE the non-negotiable contract options last so a caller cannot turn
      * pagination on or break RTL/virtual scroll by accident. */
@@ -195,7 +203,7 @@
       return col;
     });
     if (selectionEnabled) {
-      config.selectableRows = true;
+      config.selectableRows = selectOnRowClick ? true : "highlight";
       columns.unshift({
         formatter: "rowSelection",
         titleFormatter: "rowSelection",
