@@ -18,8 +18,8 @@
  *    prototype look, made legible — white-on-hue fails AA on the lighter stages).
  *    A --soft (pale tint) variant is available for dense contexts.
  *  - .pds-btn--danger is an OUTLINE button (red text + border on white, fills on
- *    hover) to match the prototype. Its text is still 3.78:1 on white — a
- *    token-level miss; a darker --pds-danger / a --pds-danger-ink fixes it.
+ *    hover) to match the prototype. Its text and hover fill use --pds-danger-ink
+ *    (5.9:1, AA); the border keeps the brighter --pds-danger (PLT-626).
  *  - Card radius = --pds-r-lg (12px) per the merged tokens; the direction doc's
  *    "8px" is superseded by the token.
  * ========================================================================== */
@@ -82,18 +82,17 @@
 }
 
 /* Outline danger (prototype-aligned): red text + border on white, fills on hover.
- * NOTE: --pds-danger text on white is 3.78:1 (contrast is symmetric, so this is
- * NOT more AA-compliant than solid white-on-red — the miss lives in the token).
- * The border is a non-text element and clears the 3:1 bar. A darker --pds-danger
- * (or a --pds-danger-ink) in a tokens revision is what fully fixes the text. */
+ * Text and the hover fill use --pds-danger-ink: 5.9:1 on white either way round
+ * (contrast is symmetric), so both states pass AA. The border is a non-text
+ * element and keeps the brighter --pds-danger, which clears its 3:1 bar. */
 .pds-btn--danger {
   background: transparent;
-  color: var(--pds-danger);
+  color: var(--pds-danger-ink);
   border-color: var(--pds-danger);
   font-weight: var(--pds-fw-bold);
 }
 .pds-btn--danger:hover:not(:disabled):not([aria-disabled="true"]) {
-  background: var(--pds-danger);         /* fill on hover */
+  background: var(--pds-danger-ink);     /* fill on hover — white text 5.9:1 */
   color: white;
 }
 
