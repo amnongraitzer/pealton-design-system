@@ -10,7 +10,6 @@ Nothing yet, the verifier runs first. After it: merge, because this repo has no 
 
 | Confidence | Question | What I chose | Why | How to undo |
 |---|---|---|---|---|
-| low | The approved picture `sketch-bo-1226-d5.png` shows only the answer-page footer (buttons "העתק תשובות לצ'אט / הצג / נקה"), not the red text of card D5 | Committed it as given; built from the spec text ("where the picture and the text differ, the text wins") | Nothing in the picture to build from or compare to | Swap the file in `docs/sketches/` for the right crop |
 | high | Should the danger-wash swatch also appear on the demo page? | Added `danger-wash` next to `danger` and `danger-ink`, plus one line "danger = borders · danger-ink = text" | The contrast is measured on it, so showing it helps read the change | Delete the swatch line in `docs/index.html` |
 | high | The table's error state cannot be seen in `docs/table.html` (bug that was already there, see Claims) | For the picture only, the capture script inserts the exact markup the table code builds, styled by the package CSS | Fixing the bug is outside this task | None needed: the script is evidence only |
 
@@ -66,7 +65,7 @@ Nothing yet, the verifier runs first. After it: merge, because this repo has no 
   | Table error message (inserted markup, see Decisions) | `before-table-error.png` | `after-table-error.png` |
   | Whole table page | `before-table-full.png` | `after-table-full.png` |
 
-  All under `docs/evidence/plt-626/`. Compared with the approved sketch: the sketch shows no red text (see Decisions), so no visual comparison is possible.
+  All under `docs/evidence/plt-626/`. The approved picture was first a wrong crop (the manager's mistake); the manager replaced it with card D5. The red of the text matches its 'after' side (#C8093B).
 - Full suite: run once by the verifier, not by this lane
 
 ## Claims
