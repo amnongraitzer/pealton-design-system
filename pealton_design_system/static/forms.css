@@ -21,9 +21,10 @@
   color: var(--pds-ink);
   margin-block-end: var(--pds-sp-1);
 }
-.pds-label .pds-req { color: var(--pds-danger); margin-inline-start: var(--pds-sp-1); }
+/* red TEXT uses --pds-danger-ink (AA); the invalid border below keeps --pds-danger */
+.pds-label .pds-req { color: var(--pds-danger-ink); margin-inline-start: var(--pds-sp-1); }
 .pds-help  { font-size: var(--pds-fs-1); color: var(--pds-ink-faint); margin-block-start: var(--pds-sp-1); }
-.pds-error { font-size: var(--pds-fs-1); color: var(--pds-danger);    margin-block-start: var(--pds-sp-1); }
+.pds-error { font-size: var(--pds-fs-1); color: var(--pds-danger-ink); margin-block-start: var(--pds-sp-1); }
 
 /* -- text controls --------------------------------------------------------- */
 .pds-input,

@@ -183,7 +183,7 @@
   color: var(--pds-ink-soft);
 }
 .pds-table-state--error .pds-table-state__msg {
-  color: var(--pds-danger);
+  color: var(--pds-danger-ink);          /* text → the AA red (PLT-626) */
 }
 /* retry reuses the DS button look (element also carries .pds-btn); this only
  * gives it breathing room under the message. */
@@ -368,7 +368,7 @@
 /* validation / error message under the control */
 .pds-field-editor__msg {
   font-size: var(--pds-fs-1);
-  color: var(--pds-danger);
+  color: var(--pds-danger-ink);          /* text → the AA red (PLT-626) */
 }
 .pds-field-editor__msg[hidden] {
   display: none;

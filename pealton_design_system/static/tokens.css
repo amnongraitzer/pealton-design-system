@@ -41,7 +41,10 @@
   /* ---- Semantic (separate from the accent) ------------------------------- */
   --pds-success:        #00CA72;
   --pds-warn:           #FFCC00;
+  /* danger = borders, outlines, marks (3:1 is enough there) · danger-ink = TEXT
+   * and fills under white text (5.9:1 on white, 5.0:1 on danger-wash). PLT-626 */
   --pds-danger:         #FB275D;
+  --pds-danger-ink:     #C8093B;
   --pds-danger-wash:    #FDE8EC;
 
   /* ---- Spacing scale (4px base) — use these, never freehand px ----------- */
